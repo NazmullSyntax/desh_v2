@@ -1,0 +1,35 @@
+// Example Firestore Security Rules for DeshExplorer.
+//
+// Copy this into the Firebase Console (Firestore Database > Rules) once
+// you've enabled Firestore. This assumes Firebase Authentication is also
+// enabled (Email/Password, Google, and Anonymous for Guest login).
+//
+// Data layout this matches:
+//   users/{userId}                         -> basic profile doc (optional)
+//   users/{userId}/trips/{tripId}           -> FirestoreTripRepository
+//   users/{userId}/favorites/{placeId}      -> FirestoreFavoritesRepository
+//
+// Core idea: a user can only read/write documents under their own
+// users/{userId} subtree, where {userId} must match their auth uid
+// (including anonymous/guest uids — Firebase issues those too).
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+
+      match /trips/{tripId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+
+      match /favorites/{placeId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+
+    // Everything else is closed by default — no catch-all allow.
+  }
+}
